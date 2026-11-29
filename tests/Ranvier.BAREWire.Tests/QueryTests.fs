@@ -4,6 +4,7 @@ open System.Threading
 open System.Threading.Tasks
 open Expecto
 open BAREWire.Framing
+open Ranvier
 open Ranvier.Query
 open Ranvier.BAREWire
 open Ranvier.BAREWire.Query
@@ -138,6 +139,37 @@ let tests =
                 Expect.equal query.State.Data (Some { ada with Name = "Augusta" }) "the reconciled data"
                 Expect.isFalse query.State.IsStale "an updated entry is fresh"
             }
+
+            testCase "a guarded graph delivers a burst of events in order with one dispatcher wakeup"
+            <| fun () ->
+                let drains = ResizeArray<System.Action>()
+
+                let dispatcher =
+                    { new IGraphDispatcher with
+                        member _.Post drain =
+                            drains.Add drain
+                    }
+
+                use graph = new Graph (GraphOptions.Default.WithDispatcher dispatcher)
+                use _active = graph.Activate ()
+                let duplex = BareDuplex (fun _ _ -> Task.CompletedTask)
+                let seen = ResizeArray<uint32>()
+                use _subscription = duplex.OnEvent (graph, BareCodec.uint32, ok >> seen.Add)
+                let events = [ 1u .. 16u ]
+
+                let receiveBurst () =
+                    for value in events do
+                        duplex.Receive (BareFrame.encode (BareFrame.event BareCodec.uint32 value))
+                        |> ok
+
+                let worker =
+                    Task.Factory.StartNew (receiveBurst, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
+
+                worker.GetAwaiter().GetResult()
+                Expect.isEmpty seen "no handlers ran on the transport thread"
+                Expect.equal drains.Count 1 "one dispatcher wakeup before the drain"
+                drains.[0].Invoke()
+                Expect.sequenceEqual seen events "every event reached its handler in order"
 
             testCaseAsync "a failed remote write is RequestFailed and leaves the cache as it was"
             <| async {
