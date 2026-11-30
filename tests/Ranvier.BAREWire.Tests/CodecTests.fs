@@ -199,6 +199,22 @@ let failures =
                 | Error (BareError.Trailing message) -> Expect.stringContains message "offset 1 of 2" "names where the value ended"
                 | other -> failtestf "expected Trailing, got %A" other
 
+            testCase "list stops sizing and writing at the first fault"
+            <| fun () ->
+                let codec =
+                    BareCodec.list
+                        { BareCodec.u8 with
+                            Size = fun value -> if value = 1uy then -1 else failwith "sized past the fault"
+                            Write = fun _ _ value -> if value = 1uy then -1 else failwith "wrote past the fault"
+                        }
+
+                let items = [ 1uy; 2uy ]
+                let buffer = Array.zeroCreate 4
+                Expect.equal (codec.Size items) -1 "size fault"
+                Expect.equal (codec.Write buffer 1 items) -1 "element fault"
+                Expect.equal buffer [| 0uy; 2uy; 0uy; 0uy |] "count at the caller's offset"
+                Expect.equal (codec.Write buffer -1 [ 2uy ]) -1 "incoming fault skips every writer"
+
             testCase "a raising conversion is Shape, and never runs on a faulted read"
             <| fun () ->
                 let mutable calls = 0

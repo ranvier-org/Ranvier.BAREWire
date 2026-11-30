@@ -215,6 +215,28 @@ let duplex =
                 Expect.equal sent.[0].Kind FrameKind.Tell "kind"
                 Expect.equal (BareFrame.payload colour sent.[0]) (Ok Blue) "payload"
 
+            testCase "an invalid Tell size or final cursor never reaches the transport"
+            <| fun () ->
+                let duplex, sent = recordingDuplex ()
+
+                for size, advance in [ -1, 0; Int32.MaxValue, 0; 1, 0; 1, 2; 1, -1 ] do
+                    let codec =
+                        { BareCodec.u8 with
+                            Size = fun _ -> size
+                            Write =
+                                fun _ offset _ ->
+                                    Expect.equal offset 5 "the writer starts after the header"
+                                    if advance < 0 then -1 else offset + advance
+                        }
+
+                    Expect.throwsT<ArgumentException>
+                        (fun () ->
+                            duplex.Tell (codec, 0uy, CancellationToken.None)
+                            |> ignore)
+                        "invalid Tell"
+
+                Expect.equal sent.Count 0 "no partial messages sent"
+
             testCase "closing faults the waiting asks and refuses later ones"
             <| fun () ->
                 let duplex, _ = recordingDuplex ()

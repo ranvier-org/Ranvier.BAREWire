@@ -134,9 +134,82 @@ let private codecChecks () : (string * bool) list =
         BareFrame.encode (BareFrame.ask 0x01020304u BareCodec.string "hi") = [| 1uy; 4uy; 3uy; 2uy; 1uy; 2uy; 0x68uy; 0x69uy |]
     ]
 
+let private reusedCorrelation (failSend: bool) =
+    task {
+        use cancellation = new CancellationTokenSource ()
+        let firstSend = TaskCompletionSource<unit>()
+        let firstStarted = TaskCompletionSource<unit>()
+        let secondStarted = TaskCompletionSource<unit>()
+        let mutable sends = 0
+
+        let duplex =
+            BareDuplex (fun _ _ ->
+                sends <- sends + 1
+
+                if sends = 1 then
+                    firstStarted.SetResult ()
+                    firstSend.Task
+                else
+                    secondStarted.SetResult ()
+                    secondStarted.Task)
+
+        let ask = BareFrame.ask 7u BareCodec.u8 0uy
+
+        let reply value =
+            duplex.Receive (BareFrame.encode (BareFrame.reply 7u BareCodec.u8 value))
+
+        let first = duplex.Exchange (ask, cancellation.Token)
+        do! firstStarted.Task
+        let receivedFirst = reply 1uy
+        let second = duplex.Exchange (ask, CancellationToken.None)
+        do! secondStarted.Task
+
+#if FABLE_COMPILER
+        // Fable delegates cancellation to the transport.
+        use _registration =
+            cancellation.Token.Register (fun () -> firstSend.SetException (OperationCanceledException "send cancelled"))
+#endif
+
+        if failSend then
+            firstSend.SetException (InvalidOperationException "late send failure")
+        else
+            cancellation.Cancel ()
+#if !FABLE_COMPILER
+            firstSend.SetResult ()
+#endif
+
+        let! firstOk =
+            task {
+                try
+                    let! frame = first
+                    return not failSend && frame.Payload = [| 1uy |]
+                with error ->
+                    if failSend then
+                        return error.Message = "late send failure"
+                    else
+#if FABLE_COMPILER
+                        return error.Message = "send cancelled"
+#else
+                        return false
+#endif
+            }
+
+        match reply 2uy with
+        | Error _ -> return false
+        | Ok () ->
+            let! frame = second
+
+            return
+                receivedFirst = Ok ()
+                && firstOk
+                && frame.Payload = [| 2uy |]
+    }
+
 /// <summary>Each check's name and whether it held.</summary>
 let run () : Task<(string * bool) list> =
     task {
+        let! lateFault = reusedCorrelation true
+        let! lateCancel = reusedCorrelation false
         let bare = BareClient.OverBytes peer
         let! asked = bare.Ask (BareCodec.uint32, person, 41u, CancellationToken.None)
 
@@ -157,6 +230,8 @@ let run () : Task<(string * bool) list> =
         return
             codecChecks ()
             @ [
+                "late send failure preserves the next waiter", lateFault
+                "late cancellation preserves the next waiter", lateCancel
                 "an ask completes with its reply", asked = { ada with Age = 41 }
                 "a query loads through an ask",
                 loaded = { ada with Age = 42 }
