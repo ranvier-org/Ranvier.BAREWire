@@ -1,5 +1,5 @@
 ---
-last_commit_released: af7a10916e6ec14ea56c5b939e62a92113ab199e
+last_commit_released: 1856206bc37471aafce58df17f07fa940138f9e3
 include:
   - ../../Directory.Build.props
 updaters:
@@ -11,6 +11,14 @@ updaters:
 # Changelog
 
 This changelog is generated from conventional commits by [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
+
+## 0.2.0 - 2026-11-30
+
+### ⚡ Performance Improvements
+
+* *(barewire)* Guard correlation waiter identity, optimize list and Tell encoding, and bump Ranvier to 0.2.7 (#9) ([1094458](https://github.com/ranvier-org/Ranvier.BAREWire/commit/109445882d1eb166462ee3bdc9a8586bd51d7c82))
+
+<strong><small>[View changes on Github](https://github.com/ranvier-org/Ranvier.BAREWire/compare/af7a10916e6ec14ea56c5b939e62a92113ab199e..1856206bc37471aafce58df17f07fa940138f9e3)</small></strong>
 
 ## 0.1.2 - 2026-11-27
 
