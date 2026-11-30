@@ -4,6 +4,7 @@ open System
 open System.Collections.Generic
 open System.Threading
 open System.Threading.Tasks
+open BAREWire.Encoding
 open BAREWire.Framing
 
 /// <summary>
@@ -116,13 +117,16 @@ type BareDuplex(send: byte array -> CancellationToken -> Task) =
     let mutable subscribers: (obj * (Frame -> unit)) array = Array.empty
     let mutable closed: exn = null
 
-    let take (correlation: uint32) : TaskCompletionSource<Frame> =
+    let take (correlation: uint32) (expected: TaskCompletionSource<Frame>) : TaskCompletionSource<Frame> =
         lock gate (fun () ->
             match pending.TryGetValue correlation with
-            | true, source ->
+            | true, source when
+                isNull expected
+                || obj.ReferenceEquals (source, expected)
+                ->
                 pending.Remove correlation |> ignore
                 source
-            | false, _ -> null)
+            | _ -> null)
 
     /// <summary>
     /// Sends an Ask frame and completes with its Reply. The task faults when the frame is not an Ask, when an ask
@@ -169,7 +173,7 @@ type BareDuplex(send: byte array -> CancellationToken -> Task) =
 #if !FABLE_COMPILER
             use _registration =
                 cancellation.Register (fun () ->
-                    match take frame.Correlation with
+                    match take frame.Correlation source with
                     | null -> ()
                     | waiting -> waiting.TrySetCanceled cancellation |> ignore)
 #endif
@@ -177,7 +181,7 @@ type BareDuplex(send: byte array -> CancellationToken -> Task) =
             try
                 do! send (BareFrame.encode frame) cancellation
             with error ->
-                take frame.Correlation |> ignore
+                take frame.Correlation source |> ignore
                 raise error
 
             return! source.Task
@@ -192,7 +196,7 @@ type BareDuplex(send: byte array -> CancellationToken -> Task) =
         | Error error -> Error error
         | Ok frame ->
             if frame.Kind = FrameKind.Reply then
-                match take frame.Correlation with
+                match take frame.Correlation null with
                 | null ->
                     Error (
                         BareError.Frame (
@@ -236,7 +240,31 @@ type BareDuplex(send: byte array -> CancellationToken -> Task) =
 
     /// <summary>Sends the value as a Tell frame, which awaits no answer.</summary>
     member _.Tell(codec: BareCodec<'T>, value: 'T, cancellation: CancellationToken) : Task =
-        send (BareFrame.encode (BareFrame.tell codec value)) cancellation
+        let size = codec.Size value
+        let length = Wire.add Envelope.HeaderSize size
+
+        if length < 0 then
+            invalidArg
+                "value"
+                ("The value has no BARE Tell encoding as "
+                 + codec.TypeText
+                 + ".")
+
+        let message = Array.zeroCreate length
+        let correlationAt = Encoder.writeU8 message 0 FrameKind.Tell
+        let payloadAt = Encoder.writeU32 message correlationAt 0u
+        let next = codec.Write message payloadAt value
+
+        if next <> length then
+            invalidArg
+                "value"
+                ("The Tell writer ended at offset "
+                 + string next
+                 + ", expected "
+                 + string length
+                 + ".")
+
+        send message cancellation
 
     /// <summary>
     /// Faults every waiting ask with <c>reason</c> and refuses later asks with it: call it when the transport closes.

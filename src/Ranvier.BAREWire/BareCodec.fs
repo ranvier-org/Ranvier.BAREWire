@@ -304,7 +304,30 @@ module BareCodec =
 
     /// <summary>A variable-length list as an F# list.</summary>
     let list (inner: BareCodec<'T>) : BareCodec<'T list> =
-        convert List.ofArray List.toArray (array inner)
+        let rec size total remaining =
+            match remaining with
+            | head :: tail when Cursor.isOk total -> size (Wire.add total (inner.Size head)) tail
+            | _ -> total
+
+        let rec write data offset remaining =
+            match remaining with
+            | head :: tail when Cursor.isOk offset -> write data (inner.Write data offset head) tail
+            | _ -> offset
+
+        {
+            Schema = Bare.list inner.Schema
+            Declarations = inner.Declarations
+            Size = fun items -> size (Wire.uintSize (uint64 items.Length)) items
+            Write = fun data offset items -> write data (Encoder.writeUInt data offset (uint64 items.Length)) items
+            Read =
+                fun data offset ->
+                    let items, next = Decoder.readList data offset inner.Read
+
+                    if Cursor.isOk next then
+                        (List.ofArray items, next)
+                    else
+                        faulted
+        }
 
     /// <summary>
     /// A list of exactly <c>length</c> values, with no count on the wire. An array of another length has no encoding.
