@@ -1,6 +1,6 @@
 # Vendored BAREWire
 
-Written by `scripts/vendor-barewire.ps1`. Do not edit these files: change them upstream and run the script.
+Written by `./build.sh vendor`. Change these files upstream and run the command to update them.
 
 - Remote: https://forge.spkez.dev/FidelityFramework/BAREWire
 - Commit: `3309bf82259e34362449cdcb02aa039967fa0494`

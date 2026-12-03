@@ -2,9 +2,14 @@
 
 ## Repository
 
+Use `./build.sh` from Bash and `.\build.cmd` from Windows command prompt or PowerShell.
+The first invocation needs Python, the .NET SDK, and the platform's NativeAOT toolchain.
+Subsequent invocations reuse the native command until its inputs change.
+Run `./build.sh --schema` to list commands or `./build.sh tui` for the interactive interface.
+
 Ranvier.BAREWire holds [BAREWire](https://forge.spkez.dev/FidelityFramework/BAREWire) for Ranvier. The core packages
 (`Ranvier`, `Ranvier.Query`) are pinned NuGet dependencies, set by the `Ranvier*Version` properties in
-`Directory.Build.props`. `dotnet fsi build.fsx -- dev local` switches them to project references into a sibling
+`Directory.Build.props`. `./build.sh dev local` switches them to project references into a sibling
 `../Ranvier` checkout; `dev packages` switches back.
 
 - `src/Ranvier.BAREWire`: the library, packed with its Fable sources. It compiles the vendored BAREWire sources
@@ -16,13 +21,15 @@ Ranvier.BAREWire holds [BAREWire](https://forge.spkez.dev/FidelityFramework/BARE
   `fable/Ranvier.BAREWire.Smoke.Fable` (fickl, run under Node).
 
 Every package also packs as `<PackageId>.Traced` with `-p:RanvierTrace=true`, against the traced core packages.
-Debug builds are traced by default. Run every check through `build.fsx`; `test --group` names a CI shard.
+Debug builds are traced by default. Run every check through `./build.sh`; `test --group` names a CI
+shard.
 
 ## The vendored folder
 
-Never edit a file under `src/Ranvier.BAREWire/Vendor/BAREWire`. `scripts/vendor-barewire.ps1` writes all of it from
+Never edit a file under `src/Ranvier.BAREWire/Vendor/BAREWire`. `./build.sh vendor` writes all of it
+from
 BAREWire's repository, and `-Check` fails on any difference. A change BAREWire needs is made upstream, then
-vendored with `pwsh scripts/vendor-barewire.ps1 -Ref <commit>`.
+vendored with `./build.sh vendor --ref <commit>`.
 
 BAREWire is Apache-2.0 and this repository is MIT. Keep them apart: do not copy BAREWire code into a file outside
 the vendored folder, and do not remove `NOTICE.md` or the `licenses/BAREWire/` items from the package.
@@ -41,4 +48,4 @@ the vendored folder, and do not remove `NOTICE.md` or the `licenses/BAREWire/` i
 
 ## Before reporting work as done
 
-`dotnet fsi build.fsx -- ci` runs every gate. A filtered test run is not an acceptance check.
+`./build.sh ci` runs every gate. A filtered test run is not an acceptance check.

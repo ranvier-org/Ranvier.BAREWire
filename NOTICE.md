@@ -16,8 +16,8 @@ licensed under the Apache License, Version 2.0, with a commercial licence availa
 Changes to BAREWire's files, as section 4(b) of the Apache License asks to be stated: none. Each vendored source
 file is BAREWire's file byte for byte. One file, `src/Encoding/Substrate/Float.fs`, is generated: it holds
 BAREWire's `Float.Fable.fs` and `Float.Dotnet.fs`, each unmodified, under `#if FABLE_COMPILER` and `#else`, so that
-one source list serves .NET and Fable. `scripts/vendor-barewire.ps1` writes every vendored file, and
-`pwsh scripts/vendor-barewire.ps1 -Check` verifies them against the recorded commit.
+one source list serves .NET and Fable. `./build.sh vendor` writes every vendored file, and
+`./build.sh vendor-check` verifies them against the recorded commit.
 
 BAREWire's patent notice (`PATENTS.md`) names U.S. Provisional Patent Application No. 63/786,247 and grants the
 patent licence of section 3 of the Apache License to recipients under that licence. That grant comes from SpeakEZ

@@ -14,22 +14,22 @@ Each also packs as `<PackageId>.Traced` for a traced graph build, as the other R
 ## Vendored BAREWire
 
 BAREWire's sources live in `src/Ranvier.BAREWire/Vendor/BAREWire` and compile into the `Ranvier.BAREWire` assembly
-under their own namespaces. One script writes that folder from BAREWire's repository:
+under their own namespaces. The build command updates that folder from BAREWire's repository.
 
 ```bash
-pwsh scripts/vendor-barewire.ps1
+./build.sh vendor
 ```
 
 ```bash
-pwsh scripts/vendor-barewire.ps1 -Ref <branch, tag or commit>
+./build.sh vendor --ref <branch, tag or commit>
 ```
 
 ```bash
-pwsh scripts/vendor-barewire.ps1 -Check
+./build.sh vendor-check
 ```
 
-The first form vendors the tip of `main`. `-Check` fetches the commit recorded in `VENDORED.md` and fails when a
-committed file differs from it. `dotnet fsi build.fsx -- vendor [--ref <ref>]` and `-- vendor-check` run the same
+The first form vendors the tip of `main`. `vendor-check` fetches the commit in `VENDORED.md` and fails when a
+committed file differs from it. `./build.sh vendor [--ref <ref>]` and `-- vendor-check` run the same
 script.
 
 The script copies every file BAREWire's own `BAREWire.fsproj` compiles, byte for byte, and writes the compile list
@@ -38,7 +38,8 @@ file is generated: `Float.fs` holds BAREWire's two float shims unmodified, one u
 under `#else`, because a NuGet package ships a single source list for .NET and Fable. Never edit a vendored file:
 change it upstream and run the script.
 
-After vendoring a new commit, run `dotnet fsi build.fsx -- ci`. The NativeAOT and Fable smoke programs compile every
+After vendoring a new commit, run `./build.sh ci`. The NativeAOT and Fable smoke programs compile
+every
 vendored file, so an upstream change that leaves either target fails there.
 
 ## Licensing
@@ -51,12 +52,17 @@ the licence expression `MIT AND Apache-2.0` and ships BAREWire's `LICENSE`, `PAT
 
 ## Development
 
+Use `./build.sh` from Bash and `.\build.cmd` from Windows command prompt or PowerShell.
+The first invocation needs Python, the .NET SDK, and the platform's NativeAOT toolchain.
+Subsequent invocations reuse the native command until its inputs change.
+Run `./build.sh --schema` to list commands or `./build.sh tui` for the interactive interface.
+
 ```bash
-dotnet fsi build.fsx -- dev local
+./build.sh dev local
 ```
 
 ```bash
-dotnet fsi build.fsx -- ci
+./build.sh ci
 ```
 
 `dev local` references the sibling `../Ranvier` checkout as projects; `dev packages` returns to the published
