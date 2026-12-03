@@ -43,28 +43,31 @@ Both packages target **.NET 10**, **.NET Standard 2.1**, and **Fable** (shipping
 
 ## Vendored BAREWire maintenance
 
-BAREWire's upstream sources live under `src/Ranvier.BAREWire/Vendor/BAREWire` and compile directly into `Ranvier.BAREWire`. Never hand-edit files inside `Vendor/BAREWire`; update them from upstream with `scripts/vendor-barewire.ps1` or the `build.fsx` targets:
+BAREWire's upstream sources live under `src/Ranvier.BAREWire/Vendor/BAREWire` and compile directly
+into `Ranvier.BAREWire`. Never hand-edit files inside `Vendor/BAREWire`; update them from upstream
+with `./build.sh vendor`:
 
 ```bash
 # Vendor the tip of upstream main
-pwsh scripts/vendor-barewire.ps1
-dotnet fsi --exec build.fsx -- vendor
+./build.sh vendor
 
 # Vendor a specific branch, tag, or commit
-pwsh scripts/vendor-barewire.ps1 -Ref <branch-tag-or-commit>
-dotnet fsi --exec build.fsx -- vendor --ref <branch-tag-or-commit>
+./build.sh vendor --ref <branch-tag-or-commit>
 
 # Verify committed vendor files match the commit recorded in VENDORED.md
-pwsh scripts/vendor-barewire.ps1 -Check
-dotnet fsi --exec build.fsx -- vendor-check
+./build.sh vendor-check
 ```
 
-`vendor-barewire.ps1` copies every source compiled by upstream `src/BAREWire.fsproj` byte for byte, generates `BAREWire.props` in upstream compile order, records provenance in `VENDORED.md`, copies `LICENSE`, `PATENTS.md`, and `Commercial.md`, and merges upstream `Float.Fable.fs` and `Float.Dotnet.fs` into a single `#if FABLE_COMPILER` / `#else` `Encoding/Substrate/Float.fs` shim so NuGet ships one unified source list for both .NET and Fable.
+`./build.sh vendor` copies every source compiled by upstream `src/BAREWire.fsproj` byte for byte,
+generates `BAREWire.props` in upstream compile order, records provenance in `VENDORED.md`, copies
+`LICENSE`, `PATENTS.md`, and `Commercial.md`, and merges upstream `Float.Fable.fs` and
+`Float.Dotnet.fs` into a single `#if FABLE_COMPILER` / `#else` `Encoding/Substrate/Float.fs` shim so
+NuGet ships one unified source list for both .NET and Fable.
 
 After vendoring an upstream commit, run the full verification suite:
 
 ```bash
-dotnet fsi --exec build.fsx -- ci
+./build.sh ci
 ```
 
 This checks formatting, runs the untraced and traced Expecto suites (`--group dotnet`), compiles and runs the Fable smoke checks under Node (`--group fable`), publishes and runs the rooted NativeAOT binary (`--group aot`), and verifies package licence metadata (`MIT AND Apache-2.0` with `NOTICE.md` and `licenses/BAREWire/`).

@@ -21,7 +21,7 @@
     <!-- BAREWire's own setting (BAREWire.fsproj): its float shim reads through native pointers. -->
     <NoWarn>$(NoWarn);FS0051</NoWarn>
   </PropertyGroup>
-  <!-- BAREWire's sources, vendored and listed by scripts/vendor-barewire.ps1 (Vendor/BAREWire/VENDORED.md). -->
+  <!-- BAREWire's sources, vendored and listed by the build vendor command (Vendor/BAREWire/VENDORED.md). -->
   <Import Project="Vendor/BAREWire/BAREWire.props" />
   <ItemGroup>
     <Compile Include="Types.fs" />

@@ -29,11 +29,17 @@ every commit that reaches the release branch must follow the convention too.
 
 ## Before opening a pull request
 
-Use `dotnet fsi build.fsx -- dev setup` to restore the pinned tools and projects. Run `dotnet fsi build.fsx -- ci` for the local equivalent of the CI gates. Individual checks use `test --group dotnet`, `fable` or `aot`;
+Use `./build.sh` from Bash and `.\build.cmd` from Windows command prompt or PowerShell.
+The first invocation needs Python, the .NET SDK, and the platform's NativeAOT toolchain.
+Subsequent invocations reuse the native command until its inputs change.
+Run `./build.sh --schema` to list commands or `./build.sh tui` for the interactive interface.
+
+Use `./build.sh dev setup` to restore the pinned tools and projects. Run `./build.sh ci` for the
+local equivalent of the CI gates. Individual checks use `test --group dotnet`, `fable` or `aot`;
 bare `test` runs all three.
 
 For changes spanning this repository and Ranvier, use
-`dotnet fsi build.fsx -- dev local [--ranvier-root <path>]`. This clones a missing
+`./build.sh dev local [--ranvier-root <path>]`. This clones a missing
 sibling checkout and enables project references using ignored `Local.Build.props`.
 Existing checkouts are preserved. `dev packages` returns to pinned package references.
 Open both repositories in your IDE when editing them together; commit and submit
@@ -42,7 +48,7 @@ each repository's changes separately. CI uses packages.
 Install the .NET SDK selected by `global.json` and Node.js 22 or later. The `aot` group
 needs the NativeAOT prerequisites of your platform (clang on Linux, the MSVC build tools
 with `vswhere.exe` on `PATH` on Windows). Restore the pinned local tools with
-`dotnet fsi build.fsx -- tools`.
+`./build.sh tools`.
 
 Use the build CLI's `format` command to apply Fantomas formatting, then
 `format --dry-format` to check it. CI checks formatting without rewriting files.
@@ -103,9 +109,9 @@ rights; this is an explicit maintainer operation.
 
 ### Vendored BAREWire
 
-`src/Ranvier.BAREWire/Vendor/BAREWire` is written by `scripts/vendor-barewire.ps1` from BAREWire's repository
-and never edited by hand. To take a newer BAREWire, run `dotnet fsi build.fsx -- vendor --ref <commit>`, run
-`dotnet fsi build.fsx -- ci`, and open a pull request titled `feat(barewire): vendor <short commit>` or
+`src/Ranvier.BAREWire/Vendor/BAREWire` is written by `./build.sh vendor` from BAREWire's repository
+and never edited by hand. To take a newer BAREWire, run `./build.sh vendor --ref <commit>`, run
+`./build.sh ci`, and open a pull request titled `feat(barewire): vendor <short commit>` or
 `fix(barewire): …`, so that ShipIt releases it. The `Vendored BAREWire` CI job compares the committed files with
 the recorded commit.
 
