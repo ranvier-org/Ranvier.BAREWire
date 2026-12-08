@@ -89,5 +89,5 @@ Releases follow the ShipIt flow the other Ranvier repositories use (`CONTRIBUTOR
    pushes exactly those files to nuget.org through trusted publishing.
 
 Before the first release, three things must exist outside this repository: the GitHub repository
-`ranvier-org/Ranvier.BAREWire`, a nuget.org trusted-publishing policy for that repository's `publish.yml`, and,
+`ranvier-org/Ranvier.BAREWire.NET`, a nuget.org trusted-publishing policy for that repository's `publish.yml`, and,
 optionally, the `SHIPIT_TOKEN` secret so that the release pull request's CI starts by itself.
